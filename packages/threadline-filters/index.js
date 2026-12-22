@@ -86,8 +86,14 @@
     };
   }
 
-  /** Converts RGB byte channels to HSL using the app's existing channel semantics. */
-  function rgbToHsl(r, g, b) {
+  /** Converts RGB byte channels to HSL, optionally writing into a reusable output array.
+   * @param {number} r - Red channel from zero to 255.
+   * @param {number} g - Green channel from zero to 255.
+   * @param {number} b - Blue channel from zero to 255.
+   * @param {number[]} [output] - Optional three-value array reused for H, S, and L.
+   * @returns {number[]} Hue in degrees followed by normalized saturation and lightness.
+   */
+  function rgbToHsl(r, g, b, output) {
     r /= 255;
     g /= 255;
     b /= 255;
@@ -118,7 +124,11 @@
       }
       h *= 60;
     }
-    return [h, s, l];
+    const result = output || [];
+    result[0] = h;
+    result[1] = s;
+    result[2] = l;
+    return result;
   }
 
   /** Shifts RGB hue by degrees and returns rounded RGB byte channels. */
@@ -364,13 +374,22 @@
     return data;
   }
 
-  /** Preserves pixels near a target hue while desaturating the rest; mutates and returns RGBA data. */
+  /** Preserves pixels near a target hue while desaturating the rest; mutates and returns RGBA data.
+   * @param {Uint8ClampedArray} data - RGBA pixels modified in place.
+   * @param {number} amount - Effect strength from zero to one.
+   * @param {string} targetHex - Target color in #RGB or #RRGGBB format.
+   * @param {number} tolerance - Hue, shade, and saturation tolerance from zero to one.
+   * @returns {Uint8ClampedArray} The modified pixel buffer.
+   */
   function applyColorFocus(data, amount, targetHex, tolerance) {
     validatePixelData(data);
     validateRange(amount, "amount", 0, 1);
     validateRange(tolerance, "tolerance", 0, 1);
     const rgb = parseHexColor(targetHex, "targetHex");
-    const [targetHue, targetSat, targetLight] = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    const targetHsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    const targetHue = targetHsl[0];
+    const targetSat = targetHsl[1];
+    const targetLight = targetHsl[2];
     const hueTolerance = 6 + tolerance * 72;
     const softRange = 8 + tolerance * 32;
     for (let i = 0; i < data.length; i += 4) {
@@ -378,13 +397,47 @@
       const g = data[i + 1];
       const b = data[i + 2];
       const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-      const [h, s, l] = rgbToHsl(r, g, b);
-      const chromaConfidence = smoothstep(0.08, 0.32, s);
-      const hueDistance = getHueDistance(h, targetHue) * mix(0.35, 1, chromaConfidence);
-      const shadeDistance = Math.abs(l - targetLight);
-      const saturationDistance = Math.abs(s - targetSat);
+      const red = r / 255;
+      const green = g / 255;
+      const blue = b / 255;
+      const maximum = Math.max(red, green, blue);
+      const minimum = Math.min(red, green, blue);
+      const lightness = (maximum + minimum) / 2;
+      let hue = 0;
+      let saturation = 0;
+      if (maximum !== minimum) {
+        const chroma = maximum - minimum;
+        if (lightness > 0.5) {
+          saturation = chroma / (2 - maximum - minimum);
+        } else {
+          saturation = chroma / (maximum + minimum);
+        }
+        if (maximum === red) {
+          hue = (green - blue) / chroma;
+          if (green < blue) {
+            hue += 6;
+          }
+        } else if (maximum === green) {
+          hue = (blue - red) / chroma + 2;
+        } else {
+          hue = (red - green) / chroma + 4;
+        }
+        hue *= 60;
+      }
+      let chromaConfidence = (saturation - 0.08) / (0.32 - 0.08);
+      chromaConfidence = Math.min(1, Math.max(0, chromaConfidence));
+      chromaConfidence *= chromaConfidence * (3 - 2 * chromaConfidence);
+      let hueDistance = Math.abs(hue - targetHue) % 360;
+      if (hueDistance > 180) {
+        hueDistance = 360 - hueDistance;
+      }
+      hueDistance *= 0.35 + (1 - 0.35) * chromaConfidence;
+      const shadeDistance = Math.abs(lightness - targetLight);
+      const saturationDistance = Math.abs(saturation - targetSat);
       const focusDistance = hueDistance + shadeDistance * 8 + saturationDistance * 16;
-      const preserve = 1 - smoothstep(hueTolerance, hueTolerance + softRange, focusDistance);
+      let preserve = (focusDistance - hueTolerance) / softRange;
+      preserve = Math.min(1, Math.max(0, preserve));
+      preserve = 1 - preserve * preserve * (3 - 2 * preserve);
       const targetR = mix(gray, r, preserve);
       const targetG = mix(gray, g, preserve);
       const targetB = mix(gray, b, preserve);

@@ -76,6 +76,21 @@ test("slider previews use fewer pixels while dragging and restore quality before
     const restored = await page.locator("#previewCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
     assert.ok(restored.width > dragging.width);
     assert.ok(restored.height > dragging.height);
+
+    const colorFocusRange = page.locator('input[type="range"][data-group="styles"][data-key="colorFocus1"]');
+    const beforeColorFocusDrag = await page.locator("#previewCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
+    await colorFocusRange.dispatchEvent("pointerdown", { pointerId: 2, bubbles: true });
+    await colorFocusRange.evaluate(input => {
+      input.value = input.max;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await page.waitForFunction(width => document.querySelector("#previewCanvas").width < width * 0.3, beforeColorFocusDrag.width);
+    const colorFocusPreview = await page.locator("#previewCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
+    assert.ok(colorFocusPreview.width < beforeColorFocusDrag.width * 0.3);
+    await colorFocusRange.dispatchEvent("pointerup", { pointerId: 2, bubbles: true });
+    await page.waitForFunction(width => document.querySelector("#previewCanvas").width > width, colorFocusPreview.width);
+    const restoredColorFocusPreview = await page.locator("#previewCanvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height }));
+    assert.ok(restoredColorFocusPreview.width < beforeColorFocusDrag.width * 0.75, `active color focus preview should stay within its responsive pixel budget: ${JSON.stringify({ beforeColorFocusDrag, restoredColorFocusPreview })}`);
   } finally {
     if (browser) await browser.close();
     await closeServer(server);

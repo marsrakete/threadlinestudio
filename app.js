@@ -29,8 +29,8 @@ const APP_SHARE_TITLE = "Threadline Studio";
 const APP_SHARE_URL = "https://marsrakete.github.io/threadlinestudio/";
 const APP_SHARE_QR_ASSET = "./assets/threadline-studio-share-qr.svg";
 const FALLBACK_VERSION_INFO = Object.freeze({
-  appVersion: "0.2.101",
-  cacheVersion: "v204",
+  appVersion: "0.2.107",
+  cacheVersion: "v210",
   label: "Mobiles Layout und Bedienung optimiert",
 });
 const DEFAULT_VERSION = Object.freeze(normalizeVersionInfo(globalThis.APP_VERSION_INFO || FALLBACK_VERSION_INFO));
@@ -211,6 +211,8 @@ const els = {
   overlayColorInput: document.getElementById("overlayColorInput"),
   focusColorInput: document.getElementById("focusColorInput"),
   focusColor2Input: document.getElementById("focusColor2Input"),
+  focusColorValue: document.getElementById("focusColorValue"),
+  focusColor2Value: document.getElementById("focusColor2Value"),
   focusColorPickerButton: document.getElementById("focusColorPickerButton"),
   focusColor2PickerButton: document.getElementById("focusColor2PickerButton"),
   resetColorFocusButton: document.getElementById("resetColorFocusButton"),
@@ -469,6 +471,10 @@ function bindEvents() {
       state.project.colors.overlayColor = els.overlayColorInput.value;
       state.project.colors.focusColor = els.focusColorInput.value;
       state.project.colors.focusColor2 = els.focusColor2Input.value;
+      els.focusColorValue.textContent = els.focusColorInput.value.toUpperCase();
+      els.focusColor2Value.textContent = els.focusColor2Input.value.toUpperCase();
+      els.focusColorValue.style.setProperty("--focus-color", els.focusColorInput.value);
+      els.focusColor2Value.style.setProperty("--focus-color", els.focusColor2Input.value);
       touchProject();
     });
   });
@@ -1054,21 +1060,30 @@ function ensurePreviewCanvasSize() {
   const aspect = getFrameAspectRatio();
   const displayWidth = Math.max(320, Math.round(rect.width || canvas.clientWidth || 800));
   const heavyFxActive = hasHeavyPreviewEffects();
+  const { styles } = state.project;
+  const colorFocusActive = styles.colorFocus1 > 0 || styles.colorFocus2 > 0 || styles.colorSwap > 0;
   const isMobile = window.innerWidth <= 820;
   const deviceScale = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
   const maxDimension = isMobile
-    ? (heavyFxActive ? 640 : 840)
-    : (heavyFxActive ? 900 : 1280);
+    ? (colorFocusActive ? 400 : heavyFxActive ? 640 : 840)
+    : (colorFocusActive ? 600 : heavyFxActive ? 900 : 1280);
   const maxPixels = isMobile
-    ? (heavyFxActive ? 360_000 : 600_000)
-    : (heavyFxActive ? 700_000 : 1_400_000);
+    ? (colorFocusActive ? 120_000 : heavyFxActive ? 360_000 : 600_000)
+    : (colorFocusActive ? 180_000 : heavyFxActive ? 700_000 : 1_400_000);
 
   const desiredWidth = displayWidth * deviceScale;
   const desiredHeight = desiredWidth / aspect;
   const dimensionScale = maxDimension / Math.max(desiredWidth, desiredHeight);
   const pixelScale = Math.sqrt(maxPixels / (desiredWidth * desiredHeight));
   const scale = Math.min(1, dimensionScale, pixelScale);
-  const interactionScale = state.previewInteractionActive ? 0.55 : 1;
+  let interactionScale = 1;
+  if (state.previewInteractionActive) {
+    if (heavyFxActive) {
+      interactionScale = 0.25;
+    } else {
+      interactionScale = 0.55;
+    }
+  }
   const targetWidth = Math.max(1, Math.round(desiredWidth * scale * interactionScale));
   const targetHeight = Math.max(1, Math.round(desiredHeight * scale * interactionScale));
 
@@ -1094,7 +1109,7 @@ function hasHeavyPreviewEffects() {
   const hasStrongMetadataEffect = Object.entries(CONTROL_GROUPS).some(([groupKey, controls]) =>
     controls.some((control) => (
       (control.performance === "strong" || control.performance === "veryStrong")
-      && Number(state.project[groupKey]?.[control.key]) > 0
+      && Number(state.project[groupKey]?.[getPerformanceActivationStateKey(control)]) > 0
     )),
   );
 
@@ -1112,6 +1127,23 @@ function hasHeavyPreviewEffects() {
     || corrections.blur > 0
     || corrections.sharpen > 0
   );
+}
+
+/** Returns the state key that indicates whether a performance-marked filter is active.
+ * @param {object} control - Flattened filter control metadata.
+ * @returns {string} State key for the filter's activating strength control.
+ */
+function getPerformanceActivationStateKey(control) {
+  if (control.filterId === "color-focus-one") {
+    return "colorFocus1";
+  }
+  if (control.filterId === "color-focus-two") {
+    return "colorFocus2";
+  }
+  if (control.filterId === "color-swap") {
+    return "colorSwap";
+  }
+  return control.key;
 }
 
 function createPreviewSourceImage(image) {
@@ -2261,6 +2293,10 @@ function syncUiFromState() {
   els.overlayColorInput.value = state.project.colors.overlayColor;
   els.focusColorInput.value = state.project.colors.focusColor || "#ff3b30";
   els.focusColor2Input.value = state.project.colors.focusColor2 || "#ffd400";
+  els.focusColorValue.textContent = els.focusColorInput.value.toUpperCase();
+  els.focusColor2Value.textContent = els.focusColor2Input.value.toUpperCase();
+  els.focusColorValue.style.setProperty("--focus-color", els.focusColorInput.value);
+  els.focusColor2Value.style.setProperty("--focus-color", els.focusColor2Input.value);
   els.languageSelect.value = state.settings.languagePreference;
   const pickingFocusOne = state.focusColorPickingTarget === "focusColor";
   const pickingFocusTwo = state.focusColorPickingTarget === "focusColor2";

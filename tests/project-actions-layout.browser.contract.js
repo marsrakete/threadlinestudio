@@ -175,6 +175,22 @@ test("phone landscape keeps the project panel under the preview in an independen
     for (const viewport of [{ width: 844, height: 390 }, { width: 956, height: 440 }]) {
       const page = await openPage(browser, url, viewport);
       await page.locator(".side-panels .collapsible").evaluateAll(panels => panels.forEach(panel => { panel.open = true; }));
+      await page.locator("#focusColorInput").fill("#123abc");
+      assert.equal(await page.locator("#focusColorValue").textContent(), "#123ABC");
+      await page.locator("#focusColor2Input").fill("#ef4509");
+      assert.equal(await page.locator("#focusColor2Value").textContent(), "#EF4509");
+      const selectedColorReadouts = await page.evaluate(() => ["#focusColorValue", "#focusColor2Value"].map(selector => {
+        const readout = document.querySelector(selector);
+        const bounds = readout.getBoundingClientRect();
+        return {
+          backgroundColor: getComputedStyle(readout).backgroundColor,
+          visible: bounds.width > 0 && bounds.height >= 36,
+        };
+      }));
+      assert.deepEqual(selectedColorReadouts, [
+        { backgroundColor: "rgb(18, 58, 188)", visible: true },
+        { backgroundColor: "rgb(239, 69, 9)", visible: true },
+      ]);
       const focusControls = await page.evaluate(() => [...document.querySelectorAll(".focus-pair .field-grid")].map(grid => {
       const fields = [...grid.querySelectorAll(":scope > .field")];
       const first = fields[0].getBoundingClientRect();

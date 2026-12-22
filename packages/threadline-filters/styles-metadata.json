@@ -9,15 +9,15 @@
     { "id": "sepia", "labelKey": "filters.styles.sepia", "controls": [{ "id": "strength", "stateKey": "sepia", "labelKey": "filters.styles.sepia", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 }] },
     { "id": "duotone", "labelKey": "filters.styles.duotone", "controls": [{ "id": "strength", "stateKey": "duotone", "labelKey": "filters.styles.duotone", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 }] },
     { "id": "hue-shift", "labelKey": "filters.styles.hueShift", "controls": [{ "id": "angle", "stateKey": "hueShift", "labelKey": "filters.styles.hueShift", "type": "range", "min": -180, "max": 180, "step": 1, "defaultValue": 0, "unit": "°" }] },
-    { "id": "color-focus-one", "labelKey": "filters.styles.colorFocusOne", "controls": [
+    { "id": "color-focus-one", "performance": "strong", "labelKey": "filters.styles.colorFocusOne", "controls": [
       { "id": "strength", "stateKey": "colorFocus1", "labelKey": "filters.styles.colorFocusOne", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 },
       { "id": "tolerance", "stateKey": "colorFocusTolerance1", "labelKey": "filters.styles.colorFocusToleranceOne", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 24 }
     ] },
-    { "id": "color-focus-two", "labelKey": "filters.styles.colorFocusTwo", "controls": [
+    { "id": "color-focus-two", "performance": "strong", "labelKey": "filters.styles.colorFocusTwo", "controls": [
       { "id": "strength", "stateKey": "colorFocus2", "labelKey": "filters.styles.colorFocusTwo", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 },
       { "id": "tolerance", "stateKey": "colorFocusTolerance2", "labelKey": "filters.styles.colorFocusToleranceTwo", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 24 }
     ] },
-    { "id": "color-swap", "labelKey": "filters.styles.colorSwap", "controls": [{ "id": "strength", "stateKey": "colorSwap", "labelKey": "filters.styles.colorSwap", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 }] },
+    { "id": "color-swap", "performance": "strong", "labelKey": "filters.styles.colorSwap", "controls": [{ "id": "strength", "stateKey": "colorSwap", "labelKey": "filters.styles.colorSwap", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 }] },
     { "id": "warm-cool", "labelKey": "filters.styles.warmCool", "controls": [{ "id": "balance", "stateKey": "warmCool", "labelKey": "filters.styles.warmCool", "type": "range", "min": -100, "max": 100, "step": 1, "defaultValue": 0 }] },
     { "id": "split-tone", "labelKey": "filters.styles.splitTone", "controls": [{ "id": "strength", "stateKey": "splitTone", "labelKey": "filters.styles.splitTone", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 }] },
     { "id": "saturation-mask", "labelKey": "filters.styles.saturationMask", "controls": [{ "id": "strength", "stateKey": "saturationMask", "labelKey": "filters.styles.saturationMask", "type": "range", "min": 0, "max": 100, "step": 1, "defaultValue": 0 }] },
